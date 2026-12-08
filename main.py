@@ -9,6 +9,7 @@ from fastapi import FastAPI
 from contextlib import asynccontextmanager
 from app.messaging.rabbitmq import connect_rabbitmq, declare_orders_exchange, declare_notifications_queue
 from app.messaging.consumer import start_notifications_consume
+from fastapi.middleware.cors import CORSMiddleware
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
@@ -29,6 +30,12 @@ async def lifespan(app: FastAPI):
         await connection.close()
 
 app = FastAPI(lifespan=lifespan)
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["http://localhost:5500"],
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
 
 app.include_router(users_router)
 app.include_router(auth_router)

@@ -1,4 +1,5 @@
 from fastapi.testclient import TestClient
+from unittest.mock import patch
 
 def test_add_products_to_orders(
         test_client: TestClient, 
@@ -7,9 +8,11 @@ def test_add_products_to_orders(
         token
         ):
     headers={'Authorization': f'Bearer {token}'}
-    response = test_client.post("/orders", headers=headers)
+    with patch("app.services.order.event_publish_json") as notification:
+        response = test_client.post("/orders", headers=headers)
 
     assert response.status_code == 200
+    notification.assert_called_once()
 
     response2 = test_client.get(f"/products/{test_product['id']}")
     data = response2.json()
@@ -42,11 +45,13 @@ def test_create_order_notenouh_stock(
 
 
 def test_cart_empty_after_order(test_client: TestClient, token, test_cart):
-    response = test_client.post("/orders", headers={
+    with patch("app.services.order.event_publish_json") as notification:
+        response = test_client.post("/orders", headers={
                                               'Authorization': f"Bearer {token}"
                                               }
                                 )
     assert response.status_code == 200
+    notification.assert_called_once()
     
     response = test_client.get("/carts-get", headers={
                                               'Authorization': f"Bearer {token}"
@@ -83,12 +88,14 @@ def test_add_to_orders_notfound_cart(test_client: TestClient, token):
     assert response.status_code == 404
 
 def test_cancel_order(test_client: TestClient, test_order, token):
-    response = test_client.delete(f"/orders/{test_order['id']}",
+    with patch("app.services.order.event_publish_json") as notification:
+        response = test_client.delete(f"/orders/{test_order['id']}",
                                         headers={
                                             'Authorization': f'Bearer {token}'
                                         }
                                             )
+    assert response.status_code == 200
+    notification.assert_called_once()
     data = response.json()
     assert test_order['status'] == 'pending'
-    assert response.status_code == 200
     assert data['status'] == 'cancelled'

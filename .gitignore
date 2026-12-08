@@ -1,3 +1,5 @@
-app/migrations
-alembic.ini
 .env
+__pycache__/
+.coverage
+htmlcov
+.venv
